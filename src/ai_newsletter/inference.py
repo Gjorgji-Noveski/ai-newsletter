@@ -20,9 +20,10 @@ from dotenv import load_dotenv
 
 from ai_newsletter.prompts import build_categorize_prompt, build_newsletter_intro_closing_prompt
 
+load_dotenv()
+
 logger = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "llama3.2"
 DEFAULT_HOST = "http://localhost:11434"
 
 
@@ -35,9 +36,14 @@ class LocalInference:
     startup_timeout: float = 30.0
 
     def __post_init__(self) -> None:
-        load_dotenv()
         if not self.model:
-            self.model = os.getenv("OLLAMA_MODEL", DEFAULT_MODEL)
+            model = os.getenv("OLLAMA_MODEL")
+            if not model:
+                raise RuntimeError(
+                    "OLLAMA_MODEL is not set. Define it in your .env file "
+                    "(see .env.example)."
+                )
+            self.model = model
         self.ensure_server_running()
 
     def is_server_running(self) -> bool:

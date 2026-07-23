@@ -35,7 +35,7 @@ jobs:
 
       - name: Run pipeline
         env:
-          OLLAMA_MODEL: llama3.2
+          OLLAMA_MODEL: llama3.2:3b
         run: uv run python -m ai_newsletter.pipeline
 
       - name: Upload newsletter artifact
