@@ -60,8 +60,6 @@ uv run python -m ai_newsletter.newslettergenerator
 
 A GitHub Actions workflow (`.github/workflows/weekly-newsletter.yml`) runs the full pipeline every Sunday at 08:00 UTC, installing Ollama, pulling the model, and running `ai_newsletter.pipeline`. The generated newsletter is uploaded as a build artifact. It can also be triggered manually from the Actions tab (`workflow_dispatch`).
 
-> **Resource note:** GitHub-hosted `ubuntu-latest` runners have 7 GB of RAM and 2 CPU cores (no GPU). `llama3.2:3b` fits within that, but there's little headroom — larger models will likely fail or run too slowly. Each run also re-downloads Ollama and re-pulls the model from a clean VM, adding a few minutes of overhead. For anything bigger than the 3b model, or for faster/cheaper runs, use a self-hosted runner (see below) where Ollama stays warm between runs.
-
 ### Running Ollama as a systemd service (self-hosted runner)
 
 If you're running the pipeline on your own machine or a [self-hosted GitHub Actions runner](https://docs.github.com/en/actions/hosting-your-own-runners), keep Ollama running persistently as a `systemd` service instead of starting it manually or per-job:
