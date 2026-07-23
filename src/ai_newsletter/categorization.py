@@ -25,13 +25,16 @@ class Categorization:
     """Assigns each row of the most-important dataset to a newsletter section."""
 
     input_path: Path = Path("data/mostimportant.parquet")
+    output_path: Path = Path("data/categorized.parquet")
     categories: list[str] = field(default_factory=lambda: list(CATEGORIES))
     inference: LocalInference = field(default_factory=LocalInference)
+    limit: int = 10
 
     def load_input(self) -> pd.DataFrame:
-        """Load the filtered, top-tag dataset to categorize."""
+        """Load the filtered, top-tag dataset to categorize, capped at ``limit`` rows."""
         logger.info("Loading dataset from %s", self.input_path)
-        return pd.read_parquet(self.input_path)
+        df = pd.read_parquet(self.input_path)
+        return df.head(self.limit).reset_index(drop=True)
 
     def categorize_row(self, row: pd.Series) -> str:
         """Classify a single row into one of ``self.categories``."""
@@ -39,9 +42,13 @@ class Categorization:
         return result["category"]
 
     def run(self) -> pd.DataFrame:
-        """Categorize every row and attach the result as a ``category`` column."""
+        """Categorize rows and write the result (with a ``category`` column)."""
         df = self.load_input()
         df["category"] = df.apply(self.categorize_row, axis=1)
+
+        self.output_path.parent.mkdir(parents=True, exist_ok=True)
+        df.to_parquet(self.output_path, index=False)
+        logger.info("Wrote %d categorized rows to %s", len(df), self.output_path)
         return df
 
 

@@ -18,6 +18,8 @@ from typing import Any
 import requests
 from dotenv import load_dotenv
 
+from ai_newsletter.prompts import build_categorize_prompt, build_newsletter_intro_closing_prompt
+
 logger = logging.getLogger(__name__)
 
 DEFAULT_MODEL = "llama3.2"
@@ -79,7 +81,7 @@ class LocalInference:
         it to pick one of ``categories`` and return JSON of the shape
         ``{"category": "<one of categories>"}``.
         """
-        prompt = self._build_prompt(row, categories)
+        prompt = build_categorize_prompt(row, categories)
         response = requests.post(
             f"{self.host}/api/generate",
             json={
@@ -93,16 +95,21 @@ class LocalInference:
         response.raise_for_status()
         return json.loads(response.json()["response"])
 
-    def _build_prompt(self, row: dict[str, Any], categories: list[str]) -> str:
-        title = row.get("title", "")
-        summary = row.get("short_summary", "")
-        tags = row.get("application_tags", "")
-        options = ", ".join(categories)
-        return (
-            "Classify the following news item into exactly one of these "
-            f"categories: {options}.\n\n"
-            f"Title: {title}\n"
-            f"Summary: {summary}\n"
-            f"Tags: {tags}\n\n"
-            'Respond with JSON only, in the form {"category": "<category>"}.'
+    def generate_newsletter_intro_and_closing(self, titles: list[str]) -> dict[str, str]:
+        """Generate the newsletter's introduction and closing in a single call.
+
+        Returns a dict of the shape ``{"intro": ..., "closing": ...}``.
+        """
+        prompt = build_newsletter_intro_closing_prompt(titles)
+        response = requests.post(
+            f"{self.host}/api/generate",
+            json={
+                "model": self.model,
+                "prompt": prompt,
+                "format": "json",
+                "stream": False,
+            },
+            timeout=60,
         )
+        response.raise_for_status()
+        return json.loads(response.json()["response"])
